@@ -1,0 +1,307 @@
+// Вывожу полный готовый index.html
+const html = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔐 Secure Password Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0f0f1a; --card: #1a1a2e; --accent: #6c5ce7;
+            --text: #e2e2e2; --muted: #888; --border: #2d2d44;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; flex-direction: column;
+            align-items: center; padding: 20px;
+        }
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe, #74b9ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        header p { color: var(--muted); font-size: 0.95rem; margin-top: 6px; }
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 28px; width: 100%; max-width: 520px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .password-display {
+            background: #12121f; border: 2px solid var(--border);
+            border-radius: 12px; padding: 16px; text-align: center;
+            margin-bottom: 20px; min-height: 70px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .password-display input {
+            background: transparent; border: none; color: #fff;
+            font-family: 'Fira Code', monospace; font-size: 1.3rem;
+            width: 100%; text-align: center; outline: none; letter-spacing: 1px;
+        }
+        .password-display input::placeholder { color: #444; }
+        .strength-bar-bg { height: 6px; background: #2d2d44; border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+        .strength-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s, background 0.4s; }
+        .strength-label { font-size: 0.8rem; color: var(--muted); text-align: right; margin-bottom: 20px; }
+        .length-section { margin-bottom: 20px; }
+        .length-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .length-header span:first-child { font-size: 0.9rem; color: var(--muted); }
+        .length-value { background: var(--accent); color: #fff; padding: 2px 12px; border-radius: 20px; font-weight: bold; }
+        input[type="range"] { width: 100%; appearance: none; height: 6px; background: #2d2d44; border-radius: 3px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none; width: 20px; height: 20px;
+            background: var(--accent); border-radius: 50%; cursor: pointer;
+            box-shadow: 0 0 8px rgba(108,92,231,0.4);
+        }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .option-item {
+            display: flex; align-items: center; gap: 8px;
+            background: #16162a; padding: 10px 14px; border-radius: 10px;
+            cursor: pointer; transition: background 0.2s; user-select: none;
+        }
+        .option-item:hover { background: #1e1e36; }
+        .option-item input[type="checkbox"] {
+            appearance: none; width: 18px; height: 18px;
+            border: 2px solid var(--muted); border-radius: 5px; cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+        }
+        .option-item input[type="checkbox"]:checked {
+            background: var(--accent); border-color: var(--accent);
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.793l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
+            background-size: 14px; background-position: center; background-repeat: no-repeat;
+        }
+        .option-item label { font-size: 0.85rem; cursor: pointer; }
+        .btn-row { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-generate { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: #fff; }
+        .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(108,92,231,0.4); }
+        .btn-copy { background: #16162a; color: var(--text); border: 1px solid var(--border); }
+        .btn-copy:hover { background: #1e1e36; border-color: var(--accent); }
+        .btn-copy.copied { background: #00b894; color: #fff; border-color: #00b894; }
+        .info { margin-top: 24px; padding: 16px; background: #16162a; border-radius: 10px; font-size: 0.8rem; color: var(--muted); line-height: 1.7; }
+        .info strong { color: var(--text); }
+        .info code { background: #2d2d44; padding: 1px 5px; border-radius: 3px; font-size: 0.78rem; }
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: #00b894; color: #fff; padding: 12px 24px; border-radius: 10px;
+            font-weight: 600; opacity: 0; transition: all 0.3s ease; z-index: 999;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        footer { margin-top: auto; padding-top: 30px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+        footer a { color: var(--accent); text-decoration: none; }
+        @media (max-width: 480px) {
+            .options-grid { grid-template-columns: 1fr; }
+            header h1 { font-size: 1.5rem; }
+            .password-display input { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🔐 Secure Password Generator</h1>
+        <p>Криптографически стойкие пароли прямо в браузере. Ничего не отправляется на сервер.</p>
+    </header>
+
+    <div class="card">
+        <div class="password-display">
+            <input type="text" id="passwordOutput" readonly placeholder="Нажмите «Сгенерировать»" />
+        </div>
+
+        <div class="strength-bar-bg"><div class="strength-bar-fill" id="strengthBar"></div></div>
+        <div class="strength-label" id="strengthLabel">—</div>
+
+        <div class="length-section">
+            <div class="length-header">
+                <span>Длина пароля</span>
+                <span class="length-value" id="lengthValue">16</span>
+            </div>
+            <input type="range" id="lengthSlider" min="4" max="64" value="16" />
+        </div>
+
+        <div class="options-grid">
+            <div class="option-item"><input type="checkbox" id="optLowercase" checked /><label for="optLowercase">a-z строчные</label></div>
+            <div class="option-item"><input type="checkbox" id="optUppercase" checked /><label for="optUppercase">A-Z заглавные</label></div>
+            <div class="option-item"><input type="checkbox" id="optDigits" checked /><label for="optDigits">0-9 цифры</label></div>
+            <div class="option-item"><input type="checkbox" id="optSymbols" /><label for="optSymbols">!@#$ символы</label></div>
+            <div class="option-item"><input type="checkbox" id="optExcludeSimilar" /><label for="optExcludeSimilar">исключить похожие (l,1,O,0)</label></div>
+            <div class="option-item"><input type="checkbox" id="optRequireEach" checked /><label for="optRequireEach">гарантировать каждый тип</label></div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn btn-generate" id="btnGenerate">⚡ Сгенерировать</button>
+            <button class="btn btn-copy" id="btnCopy">📋 Копировать</button>
+        </div>
+
+        <div class="info">
+            <strong>🛡️ Как это работает:</strong><br>
+            • Генерация использует <code>crypto.getRandomValues()</code> — системный криптостойкий генератор<br>
+            • Все вычисления происходят <strong>локально в вашем браузере</strong><br>
+            • Пароль <strong>никуда не отправляется</strong> и не сохраняется<br>
+            • При копировании буфер очищается через 15 секунд
+        </div>
+    </div>
+
+    <div class="toast" id="toast">✅ Скопировано в буфер обмена!</div>
+
+    <footer>Сделано с ❤️ · Открытый исходный код на <a href="https://github.com" target="_blank">GitHub</a></footer>
+
+    <script>
+    function secureRandomInt(max) {
+        const maxUint32 = 0xFFFFFFFF;
+        const limit = Math.floor((maxUint32 + 1) / max) * max;
+        const buf = new Uint32Array(1);
+        let val;
+        do { crypto.getRandomValues(buf); val = buf[0]; } while (val >= limit);
+        return val % max;
+    }
+
+    function secureShuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = secureRandomInt(i + 1);
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    const CHARSETS = {
+        lowercase: 'abcdefghijklmnopqrstuvwxyz',
+        uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        digits: '0123456789',
+        symbols: '!@#$%^&*()_+-=[]{}|;:,.<>?/~\`'
+    };
+    const SIMILAR = new Set('il1IoO0');
+
+    function generatePassword(opts) {
+        const sets = [];
+        if (opts.useLowercase) sets.push(CHARSETS.lowercase);
+        if (opts.useUppercase) sets.push(CHARSETS.uppercase);
+        if (opts.useDigits) sets.push(CHARSETS.digits);
+        if (opts.useSymbols) sets.push(CHARSETS.symbols);
+        if (sets.length === 0) return null;
+
+        let pool = [];
+        for (const s of sets) {
+            let chars = s.split('');
+            if (opts.excludeSimilar) chars = chars.filter(c => !SIMILAR.has(c));
+            pool.push(...chars);
+        }
+        pool = [...new Set(pool)];
+        if (pool.length === 0) return null;
+
+        let result = [];
+        if (opts.requireEach) {
+            for (const s of sets) {
+                let chars = s.split('');
+                if (opts.excludeSimilar) chars = chars.filter(c => !SIMILAR.has(c));
+                if (chars.length === 0) continue;
+                result.push(chars[secureRandomInt(chars.length)]);
+            }
+        }
+
+        const remaining = Math.max(0, opts.length - result.length);
+        for (let i = 0; i < remaining; i++) result.push(pool[secureRandomInt(pool.length)]);
+
+        return secureShuffle(result).join('');
+    }
+
+    function estimateStrength(pwd) {
+        if (!pwd) return { score: 0, label: '—', color: '#444' };
+        let score = Math.min(40, pwd.length * 2);
+        let poolSize = 0;
+        if (/[a-z]/.test(pwd)) poolSize += 26;
+        if (/[A-Z]/.test(pwd)) { poolSize += 26; score += 6; }
+        if (/[0-9]/.test(pwd)) { poolSize += 10; score += 6; }
+        if (/[^a-zA-Z0-9]/.test(pwd)) { poolSize += 32; score += 12; }
+        const entropy = Math.log2((pwd.length / 4) * Math.max(poolSize, 1));
+        score = Math.min(100, score + Math.min(30, Math.round(entropy)));
+
+        let label, color;
+        if (score < 35) { label = 'Слабый'; color = '#e17056'; }
+        else if (score < 55) { label = 'Средний'; color = '#fdcb6e'; }
+        else if (score < 75) { label = 'Хороший'; color = '#00b894'; }
+        else { label = 'Отличный 🛡️'; color = '#6c5ce7'; }
+        return { score, label, color };
+    }
+
+    const el = {
+        output: document.getElementById('passwordOutput'),
+        slider: document.getElementById('lengthSlider'),
+        lengthVal: document.getElementById('lengthValue'),
+        bar: document.getElementById('strengthBar'),
+        label: document.getElementById('strengthLabel'),
+        btnGen: document.getElementById('btnGenerate'),
+        btnCopy: document.getElementById('btnCopy'),
+        toast: document.getElementById('toast'),
+        optLowercase: document.getElementById('optLowercase'),
+        optUppercase: document.getElementById('optUppercase'),
+        optDigits: document.getElementById('optDigits'),
+        optSymbols: document.getElementById('optSymbols'),
+        optExclude: document.getElementById('optExcludeSimilar'),
+        optRequire: document.getElementById('optRequireEach'),
+    };
+
+    el.slider.addEventListener('input', () => { el.lengthVal.textContent = el.slider.value; doGenerate(); });
+    [el.optLowercase, el.optUppercase, el.optDigits, el.optSymbols, el.optExclude, el.optRequire]
+        .forEach(cb => cb.addEventListener('change', doGenerate));
+
+    function getOptions() {
+        return {
+            length: parseInt(el.slider.value),
+            useLowercase: el.optLowercase.checked,
+            useUppercase: el.optUppercase.checked,
+            useDigits: el.optDigits.checked,
+            useSymbols: el.optSymbols.checked,
+            excludeSimilar: el.optExclude.checked,
+            requireEach: el.optRequire.checked,
+        };
+    }
+
+    function doGenerate() {
+        const pwd = generatePassword(getOptions());
+        if (!pwd) { el.output.value = ''; updateStrength(''); return; }
+        el.output.value = pwd;
+        updateStrength(pwd);
+    }
+
+    function updateStrength(pwd) {
+        const s = estimateStrength(pwd);
+        el.bar.style.width = s.score + '%';
+        el.bar.style.background = s.color;
+        el.label.textContent = pwd ? 'Стойкость: ' + s.score + '/100 — ' + s.label : '—';
+    }
+
+    el.btnGen.addEventListener('click', doGenerate);
+
+    let clearTimer = null;
+    el.btnCopy.addEventListener('click', async () => {
+        const pwd = el.output.value;
+        if (!pwd) return;
+        try { await navigator.clipboard.writeText(pwd); } catch {
+            const ta = document.createElement('textarea');
+            ta.value = pwd; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            document.execCommand('copy'); document.body.removeChild(ta);
+        }
+        el.btnCopy.classList.add('copied');
+        el.btnCopy.textContent = '✅ Скопировано!';
+        showToast();
+        if (clearTimer) clearTimeout(clearTimer);
+        clearTimer = setTimeout(async () => {
+            try { await navigator.clipboard.writeText(''); } catch {}
+            el.btnCopy.classList.remove('copied');
+            el.btnCopy.textContent = '📋 Копировать';
+        }, 15000);
+    });
+
+    function showToast() {
+        el.toast.classList.add('show');
+        setTimeout(() => el.toast.classList.remove('show'), 2000);
+    }
+
+    doGenerate();
+    </script>
+</body>
+</html>`;
+
+console.log(html.length + ' bytes — готово к деплою!');
